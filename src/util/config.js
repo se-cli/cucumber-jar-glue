@@ -12,6 +12,7 @@ function readConfig() {
     enabled: cfg('enabled', true),
     classpathProvider: cfg('classpathProvider', 'auto'),
     jarDefinitionView: cfg('jarDefinitionView', 'declaration'),
+    sourceExtensions: cfg('sourceExtensions', ['java', 'snippet']),
     classpathRoots: cfg('classpathRoots', []),
     buildClasspath: cfg('buildClasspath', true),
     maxJarSizeMb: Math.max(1, Number(cfg('maxJarSizeMb', 80))),

@@ -42,9 +42,77 @@ test('source scan excludes historical run snapshots', async () => {
   assert.equal(isIgnoredPath('/workspace/src/test/java/Steps.java'), false);
 
   await scanWorkspaceSources({ uri: { fsPath: '/workspace' } }, {}, { trace() {} });
-  assert.equal(captured.pattern.pattern, '**/*.java');
+  assert.equal(captured.pattern.pattern, '**/*.{java,snippet}');
   assert.equal(captured.exclude, SOURCE_EXCLUDE_GLOB);
   assert.equal(captured.max, 20000);
+});
+
+test('source glob follows the configured extensions', async () => {
+  let captured;
+  const vscodeStub = {
+    RelativePattern: class {
+      constructor(folder, pattern) { this.folder = folder; this.pattern = pattern; }
+    },
+    workspace: {
+      findFiles: async pattern => {
+        captured = pattern.pattern;
+        return [];
+      }
+    }
+  };
+  const { scanWorkspaceSources, sourceExtensions } = loadSourceScanner(vscodeStub);
+  const log = { trace() {} };
+  const folder = { uri: { fsPath: '/workspace' } };
+
+  await scanWorkspaceSources(folder, {}, log);
+  assert.equal(captured, '**/*.{java,snippet}', 'default covers java and snippet');
+
+  await scanWorkspaceSources(folder, { sourceExtensions: ['java'] }, log);
+  assert.equal(captured, '**/*.java', 'a single extension has no braces');
+
+  await scanWorkspaceSources(folder, { sourceExtensions: ['.SNIP', '*.steps', 'java', ''] }, log);
+  assert.equal(captured, '**/*.{snip,steps,java}', 'dots, stars and blanks are normalised away');
+
+  await scanWorkspaceSources(folder, { sourceExtensions: [] }, log);
+  assert.equal(captured, '**/*.java', 'an empty list falls back to java');
+  assert.deepEqual(sourceExtensions({ sourceExtensions: ['Java', 'java'] }), ['java']);
+});
+
+test('snippet files are indexed like java sources', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cucumber-snippet-'));
+  const snippet = path.join(dir, 'Steps.snippet');
+  fs.writeFileSync(snippet, [
+    'package com.acme;',
+    'import io.cucumber.java.en.Given;',
+    'public class Steps {',
+    '  @Given("step from snippet")',
+    '  public void fromSnippet() {}',
+    '}'
+  ].join('\n'));
+
+  const vscodeStub = {
+    RelativePattern: class {
+      constructor(folder, pattern) { this.folder = folder; this.pattern = pattern; }
+    },
+    workspace: {
+      findFiles: async () => [{
+        fsPath: snippet,
+        toString: () => `file://${snippet.replace(/\\/g, '/')}`
+      }]
+    }
+  };
+  const { scanWorkspaceSources } = loadSourceScanner(vscodeStub);
+
+  try {
+    const result = await scanWorkspaceSources({ uri: { fsPath: dir } }, {}, { trace() {} });
+    assert.equal(result.files, 1);
+    assert.equal(result.definitions.length, 1);
+    assert.equal(result.definitions[0].patterns[0], 'step from snippet');
+    assert.equal(result.definitions[0].methodName, 'fromSnippet');
+  } finally {
+    fs.unlinkSync(snippet);
+    fs.rmdirSync(dir);
+  }
 });
 
 test('ignored files are skipped even if the host returns them', async () => {

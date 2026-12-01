@@ -1,5 +1,10 @@
 # Changelog / 更新日志
 
+## 0.1.7
+
+- **中文**：支持把步骤片段（snippet）纳入索引。此前只枚举 `**/*.java`，步骤定义若放在 `.snippet` 这类自定义后缀的文件里就完全无法跳转。新增 `cucumberGlue.sourceExtensions`（默认 `["java","snippet"]`），按后缀枚举并用同一套 Java 扫描器解析，文件监听也改为跟随该配置；设为 `["java"]` 可恢复只扫 `.java`。同时补充 README 与项目主页的「排查常见问题」与测试数（39 项）。
+- **English**: Step snippets are now indexed. The extension previously enumerated `**/*.java` only, so glue kept in files with a custom suffix such as `.snippet` was invisible. The new `cucumberGlue.sourceExtensions` setting (default `["java","snippet"]`) drives both enumeration and the file watcher, using the same Java scanner; set it to `["java"]` to scan `.java` only. Also adds a README / project-page Troubleshooting section and updates the test count (39).
+
 ## 0.1.6
 
 - **中文**：修复反编译视图跳转不定位的问题。此前 `cucumberGlue.jarDefinitionView` 设为 `decompiled` 后，`Ctrl/Cmd+click` 只打开反编译文件并停在第一行；现在会解析反编译源码，按方法名、参数个数和参数类型（含重载区分）定位到方法声明所在行并选中方法名。「Open Decompiled Source」命令同样会滚动并选中目标方法。

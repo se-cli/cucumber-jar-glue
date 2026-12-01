@@ -42,7 +42,7 @@ Marketplace：https://marketplace.visualstudio.com/items?itemName=se-cli.cucumbe
 或从 Release 下载 VSIX 离线安装：
 
 ```bash
-code --install-extension cucumber-jar-glue-0.1.6.vsix --force
+code --install-extension cucumber-jar-glue-0.1.7.vsix --force
 ```
 
 开发调试：
@@ -83,6 +83,7 @@ code --extensionDevelopmentPath=D:\code\cucumber-for-Java
 | `cucumberGlue.enabled` | `true` | 总开关 |
 | `cucumberGlue.classpathProvider` | `auto` | `auto`/`java`/`maven`/`gradle`/`manual` |
 | `cucumberGlue.jarDefinitionView` | `declaration` | JAR 定义跳转打开声明视图还是反编译源码；设为 `decompiled` 后 Ctrl/Cmd+点击直接看源码 |
+| `cucumberGlue.sourceExtensions` | `["java","snippet"]` | 参与索引的 Glue 源码后缀。额外后缀按 Java 语法解析，用于把 `.snippet` 等自定义文件里的步骤片段纳入跳转；设为 `["java"]` 可只扫 `.java` |
 | `cucumberGlue.buildClasspath` | `true` | 允许跑 mvn/gradle 解析 classpath |
 | `cucumberGlue.maxJarSizeMb` | `80` | 超过则跳过该 JAR |
 | `cucumberGlue.maxClassEntriesPerJar` | `8000` | 单 JAR 解析上限 |
@@ -91,6 +92,14 @@ code --extensionDevelopmentPath=D:\code\cucumber-for-Java
 | `cucumberGlue.diagnostics.undefined` | `warning` | 未定义步骤级别 |
 
 完整配置项见 `package.json` 的 `contributes.configuration`。
+
+### 排查常见问题
+
+- **跳到 JAR 定义没有源码**：默认打开的是只读声明视图。把 `cucumberGlue.jarDefinitionView` 设为 `decompiled`，或对当前步骤执行 `Cucumber: Open Decompiled Source`。
+- **反编译视图停在文件顶部**：目标方法没有可识别的方法名（构造器 `<init>`、静态初始化块 `<clinit>`），或反编译产物不是标准声明形式。这是已知边界，文件内容仍可正常阅读，用编辑器搜索方法名即可。
+- **提示“没有拿到反编译源码”**：没有可用的 Java 反编译器或 sources JAR。安装 Fernflower / CFR / Procyon 之一，并确认命令面板里 `java.decompile` 可用（由 Java 语言服务器提供）。
+- **索引为空或漏掉依赖**：看输出面板的 `Cucumber Jar Glue` 日志；确认 `cucumberGlue.classpathProvider` 与实际构建方式一致，且 `cucumberGlue.buildClasspath` 没有被关掉。
+- **步骤全部报未定义**：确认 `.feature` 的语言模式是 `gherkin` 或 `cucumber`，且 `cucumberGlue.diagnostics.undefined` 不是 `off`。
 
 ### 开发与发布
 
@@ -143,7 +152,7 @@ Extension ID: se-cli.cucumber-jar-glue
 Or download the VSIX from the release and install offline:
 
 ```bash
-code --install-extension cucumber-jar-glue-0.1.6.vsix --force
+code --install-extension cucumber-jar-glue-0.1.7.vsix --force
 ```
 
 For development:
@@ -184,6 +193,7 @@ Changes to `pom.xml`, `build.gradle*`, `.classpath` or `gradle.lockfile` trigger
 | `cucumberGlue.enabled` | `true` | Master switch |
 | `cucumberGlue.classpathProvider` | `auto` | `auto` / `java` / `maven` / `gradle` / `manual` |
 | `cucumberGlue.jarDefinitionView` | `declaration` | Open the declaration view or decompiled source for JAR definitions; set to `decompiled` to go straight to source on Ctrl/Cmd+click |
+| `cucumberGlue.sourceExtensions` | `["java","snippet"]` | Extensions indexed as glue sources. Extra ones are parsed with the Java scanner, so step snippets kept in `.snippet` files become navigable; set to `["java"]` to scan `.java` only |
 | `cucumberGlue.buildClasspath` | `true` | Allow running mvn/gradle to resolve the classpath |
 | `cucumberGlue.maxJarSizeMb` | `80` | Skip JARs larger than this |
 | `cucumberGlue.maxClassEntriesPerJar` | `8000` | Per-JAR parsing cap |
@@ -192,6 +202,14 @@ Changes to `pom.xml`, `build.gradle*`, `.classpath` or `gradle.lockfile` trigger
 | `cucumberGlue.diagnostics.undefined` | `warning` | Severity for undefined steps |
 
 See `contributes.configuration` in `package.json` for all settings.
+
+### Troubleshooting
+
+- **No source when navigating to a JAR definition**: the default target is the read-only declaration view. Set `cucumberGlue.jarDefinitionView` to `decompiled`, or run `Cucumber: Open Decompiled Source` on the current step.
+- **Decompiled view stops at the top of the file**: the target has no resolvable method name (a constructor `<init>`, a static initializer `<clinit>`), or the decompiler output is not a standard declaration. This is a known limit; the file is still readable, so search for the method name in the editor.
+- **"No decompiler output" warning**: no Java decompiler or sources JAR is available. Install Fernflower / CFR / Procyon and check that `java.decompile` is available in the Command Palette (it is provided by the Java language server).
+- **Empty index or missing dependencies**: check the `Cucumber Jar Glue` output channel. Make sure `cucumberGlue.classpathProvider` matches your build and `cucumberGlue.buildClasspath` is not disabled.
+- **Every step reported as undefined**: make sure the `.feature` language mode is `gherkin` or `cucumber`, and `cucumberGlue.diagnostics.undefined` is not `off`.
 
 ### Development and publishing
 

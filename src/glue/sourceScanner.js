@@ -16,6 +16,29 @@ const IGNORED_DIRS = [
 ];
 const SOURCE_EXCLUDE_GLOB = `**/{${IGNORED_DIRS.join(',')}}/**`;
 
+// Glue is normally .java, but some projects keep generated step snippets in
+// files with their own extension (for example .snippet). They are parsed with
+// the same Java scanner, so the extension is configurable.
+const DEFAULT_SOURCE_EXTENSIONS = ['java', 'snippet'];
+
+function normalizeExtensions(list) {
+  const raw = Array.isArray(list) ? list : DEFAULT_SOURCE_EXTENSIONS;
+  const cleaned = raw
+    .map(v => String(v == null ? '' : v).trim().toLowerCase().replace(/^\*?\./, ''))
+    .filter(v => /^[a-z0-9_+-]+$/.test(v));
+  const unique = Array.from(new Set(cleaned));
+  return unique.length ? unique : ['java'];
+}
+
+function sourceExtensions(config) {
+  return normalizeExtensions(config && config.sourceExtensions);
+}
+
+function sourceGlob(config) {
+  const exts = sourceExtensions(config);
+  return exts.length === 1 ? `**/*.${exts[0]}` : `**/*.{${exts.join(',')}}`;
+}
+
 function isIgnoredPath(filePath) {
   const normalized = String(filePath || '').replace(/\\/g, '/');
   return normalized.split('/').some(segment => IGNORED_DIRS.includes(segment));
@@ -328,7 +351,7 @@ function scanJavaSource(filePath, uri, options = {}) {
 }
 
 async function scanWorkspaceSources(folder, config, log, token) {
-  const pattern = new vscode.RelativePattern(folder, '**/*.java');
+  const pattern = new vscode.RelativePattern(folder, sourceGlob(config));
   const uris = await vscode.workspace.findFiles(pattern, SOURCE_EXCLUDE_GLOB, 20000);
   const definitions = [];
   const customTypes = new Map();
@@ -347,11 +370,12 @@ async function scanWorkspaceSources(folder, config, log, token) {
       warnings.push(`${uri.fsPath}: ${err.message}`);
     }
   }
-  log.trace(`workspace source scan: ${files} java files, ${definitions.length} glue definitions`);
+  log.trace(`workspace source scan: ${files} files (${sourceExtensions(config).join(', ')}), ${definitions.length} glue definitions`);
   return { definitions, customTypes, warnings, files };
 }
 
 module.exports = {
   scanJavaSource, annotationCalls, stringValues, resolveAnnotation,
-  scanWorkspaceSources, SOURCE_EXCLUDE_GLOB, isIgnoredPath
+  scanWorkspaceSources, SOURCE_EXCLUDE_GLOB, isIgnoredPath,
+  DEFAULT_SOURCE_EXTENSIONS, sourceExtensions, sourceGlob
 };

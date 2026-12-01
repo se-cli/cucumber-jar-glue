@@ -110,7 +110,7 @@
     <h1>让 VSCode 看懂 Jar 包里的 Cucumber Glue</h1>
     <p class="lead">不解压依赖 JAR、不装 IDEA 插件。直接读取包内 .class 的注解元数据，和 workspace 源码合并成统一索引，让 Gherkin 步骤获得定义跳转、查找引用与补全。</p>
     <div class="badges">
-      <span class="badge green">Marketplace v0.1.6</span>
+      <span class="badge green">Marketplace v0.1.7</span>
       <span class="badge">se-cli.cucumber-jar-glue</span>
       <span class="badge">Apache-2.0</span>
       <span class="badge">零运行时依赖</span>
@@ -119,10 +119,10 @@
     <div class="actions">
       <a class="btn primary" href="https://marketplace.visualstudio.com/items?itemName=se-cli.cucumber-jar-glue">在 Marketplace 安装</a>
       <a class="btn" href="https://github.com/se-cli/cucumber-jar-glue">查看源码</a>
-      <a class="btn" href="https://github.com/se-cli/cucumber-jar-glue/releases/tag/v0.1.6">下载 VSIX</a>
+      <a class="btn" href="https://github.com/se-cli/cucumber-jar-glue/releases/tag/v0.1.7">下载 VSIX</a>
     </div>
     <div class="stats">
-      <div class="stat"><b>37/37</b><span>单元测试通过</span></div>
+      <div class="stat"><b>39/39</b><span>单元测试通过</span></div>
       <div class="stat"><b>0</b><span>npm 运行时依赖</span></div>
       <div class="stat"><b>3</b><span>GitHub Actions 工作流</span></div>
       <div class="stat"><b>v1 / v2+</b><span>Cucumber 注解兼容</span></div>
@@ -237,7 +237,7 @@
         <p>推荐直接从 Marketplace 安装：</p>
         <pre><code>扩展 ID: se-cli.cucumber-jar-glue</code></pre>
         <p>也可下载 Release 里的 VSIX 离线安装：</p>
-        <pre><code>code --install-extension cucumber-jar-glue-0.1.6.vsix --force</code></pre>
+        <pre><code>code --install-extension cucumber-jar-glue-0.1.7.vsix --force</code></pre>
       </div>
       <div class="card">
         <h3>本地开发</h3>
@@ -281,6 +281,7 @@ code --extensionDevelopmentPath=D:\code\cucumber-for-Java</code></pre>
         <tr><td><code>cucumberGlue.enabled</code></td><td><code>true</code></td><td>总开关</td></tr>
         <tr><td><code>cucumberGlue.classpathProvider</code></td><td><code>auto</code></td><td>auto / java / maven / gradle / manual</td></tr>
         <tr><td><code>cucumberGlue.jarDefinitionView</code></td><td><code>declaration</code></td><td>JAR 定义跳转打开声明视图或反编译源码；设为 decompiled 后 Ctrl/Cmd+点击直接看源码</td></tr>
+        <tr><td><code>cucumberGlue.sourceExtensions</code></td><td><code>["java","snippet"]</code></td><td>参与索引的源码后缀，额外后缀按 Java 语法解析；用于把 .snippet 等自定义文件里的步骤片段纳入跳转</td></tr>
         <tr><td><code>cucumberGlue.maxJarSizeMb</code></td><td><code>80</code></td><td>超过则跳过该 JAR</td></tr>
         <tr><td><code>cucumberGlue.maxClassEntriesPerJar</code></td><td><code>8000</code></td><td>单 JAR 解析上限</td></tr>
         <tr><td><code>cucumberGlue.maxWorkers</code></td><td><code>4</code></td><td>扫描线程上限</td></tr>
@@ -291,6 +292,18 @@ code --extensionDevelopmentPath=D:\code\cucumber-for-Java</code></pre>
 
     <h3>错误提示与性能控制</h3>
     <p>状态栏显示定义数与 JAR 数；输出通道记录每个 JAR 的耗时、跳过原因和损坏条目。扫描跑在 worker_threads 中，单 JAR 超时终止并替换 worker；危险正则（嵌套量词）直接拒绝；JAR 大小、条目数、解压大小均有上限。任何单个 JAR 失败都不会阻止扩展激活。</p>
+
+    <h3>排查常见问题</h3>
+    <table>
+      <thead><tr><th>现象</th><th>处理</th></tr></thead>
+      <tbody>
+        <tr><td>跳到 JAR 定义没有源码</td><td>默认打开声明视图；把 <code>cucumberGlue.jarDefinitionView</code> 设为 <code>decompiled</code>，或执行「Open Decompiled Source」</td></tr>
+        <tr><td>反编译视图停在文件顶部</td><td>目标没有可识别的方法名（构造器 <code>&lt;init&gt;</code>、静态初始化块 <code>&lt;clinit&gt;</code>），或反编译产物不是标准声明形式；文件内容仍可读，按方法名搜索即可</td></tr>
+        <tr><td>自定义后缀的步骤片段无法跳转</td><td>确认 <code>cucumberGlue.sourceExtensions</code> 包含该后缀（默认 <code>java</code> 与 <code>snippet</code>）；文件内容需为 Java 语法</td></tr>
+        <tr><td>提示「没有拿到反编译源码」</td><td>缺少反编译器或 sources JAR；安装 Fernflower / CFR / Procyon，并确认命令面板里 <code>java.decompile</code> 可用</td></tr>
+        <tr><td>索引为空或漏依赖</td><td>查看输出通道 <code>Cucumber Jar Glue</code>；确认 <code>classpathProvider</code> 与实际构建一致，<code>buildClasspath</code> 未关闭</td></tr>
+      </tbody>
+    </table>
   </section>
 
   <section id="limits">
@@ -309,7 +322,7 @@ code --extensionDevelopmentPath=D:\code\cucumber-for-Java</code></pre>
   <div class="wrap">
     <p>
       <a href="https://github.com/se-cli/cucumber-jar-glue">源码</a> ·
-      <a href="https://github.com/se-cli/cucumber-jar-glue/releases/tag/v0.1.6">Release v0.1.6</a> ·
+      <a href="https://github.com/se-cli/cucumber-jar-glue/releases/tag/v0.1.7">Release v0.1.7</a> ·
       <a href="https://marketplace.visualstudio.com/items?itemName=se-cli.cucumber-jar-glue">Marketplace</a> ·
       <a href="https://github.com/se-cli/cucumber-jar-glue/blob/main/README.md">README</a>
     </p>

@@ -6,7 +6,7 @@ const path = require('path');
 const { getClasspath } = require('./classpath');
 const { identityOf, identityMatches } = require('./cache');
 const {
-  scanWorkspaceSources, SOURCE_EXCLUDE_GLOB, isIgnoredPath
+  scanWorkspaceSources, SOURCE_EXCLUDE_GLOB, isIgnoredPath, sourceGlob
 } = require('./sourceScanner');
 const { stepTextFromLine } = require('./matcher');
 
@@ -113,7 +113,7 @@ class RefreshCoordinator {
           grouped.get(def.fsPath).push(def);
         }
         for (const uri of await vscode.workspace.findFiles(
-          new vscode.RelativePattern(folder, '**/*.java'), SOURCE_EXCLUDE_GLOB, 20000
+          new vscode.RelativePattern(folder, sourceGlob(config)), SOURCE_EXCLUDE_GLOB, 20000
         )) {
           if (isIgnoredPath(uri.fsPath)) continue;
           seenSources.add(uri.fsPath);
@@ -167,19 +167,19 @@ class RefreshCoordinator {
     featureWatcher.onDidDelete(scheduleIfIndexed);
     this.disposables.push(featureWatcher);
 
-    const javaWatcher = vscode.workspace.createFileSystemWatcher('**/*.java');
-    javaWatcher.onDidChange(uri => {
+    const sourceWatcher = vscode.workspace.createFileSystemWatcher(sourceGlob(this.configRef()));
+    sourceWatcher.onDidChange(uri => {
       if (isIgnoredPath(uri.fsPath)) return;
       const result = require('./sourceScanner').scanJavaSource(uri.fsPath, uri, this.configRef());
       this.index.replaceSourceFile(uri.fsPath, uri, result);
       if (this.onUpdated) this.onUpdated();
     });
-    javaWatcher.onDidDelete(uri => {
+    sourceWatcher.onDidDelete(uri => {
       if (isIgnoredPath(uri.fsPath)) return;
       this.index.removeSourceFile(uri.fsPath);
       if (this.onUpdated) this.onUpdated();
     });
-    this.disposables.push(javaWatcher);
+    this.disposables.push(sourceWatcher);
 
     const period = this.configRef().periodicCheckMs;
     if (period > 0) {
